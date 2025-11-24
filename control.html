@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ESP32 Firebase Control Panel</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #eef2ff;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 95%;
+            max-width: 600px;
+            margin: auto;
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0px 0px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        h1 {
+            color: #333;
+        }
+
+        .card {
+            background: #fafafa;
+            padding: 14px;
+            border-radius: 10px;
+            margin: 12px 0;
+            font-size: 18px;
+            border-left: 6px solid #4c8bf5;
+        }
+
+        input {
+            width: 80%;
+            padding: 10px;
+            font-size: 18px;
+            border-radius: 6px;
+            border: 1px solid #999;
+            margin: 10px 0;
+        }
+
+        button {
+            background: #4c8bf5;
+            padding: 10px 20px;
+            border: none;
+            color: white;
+            font-size: 18px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #3266d6;
+        }
+
+        .footer {
+            margin-top: 20px;
+            font-size: 14px;
+            opacity: 0.7;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <h1>🌱 ESP32 Firebase Dashboard</h1>
+
+        <h2>Live Sensor Data</h2>
+
+        <div class="card">🌡 Temperature: <span id="temp">--</span> °C</div>
+        <div class="card">💧 Humidity: <span id="hum">--</span> %</div>
+        <div class="card">🌾 Soil Moisture: <span id="soil">--</span></div>
+        <div class="card">⏱ Last Update: <span id="time">--:--:--</span></div>
+
+        <hr>
+
+        <h2>Set Threshold Values</h2>
+
+        <input id="tempLimit" type="number" placeholder="Temperature Max Value (°C)">
+        <input id="humLimit" type="number" placeholder="Humidity Max Value (%)">
+        <input id="soilLimit" type="number" placeholder="Soil Dry Level">
+
+        <br>
+        <button onclick="updateThreshold()">✔ Save Settings</button>
+
+    </div>
+
+    <p class="footer">
+        Made for ESP-NOW Controlled Smart Agriculture 🌿
+    </p>
+
+    <!-- 🔥 Firebase -->
+    <script type="module">
+        // ------- Firebase Import -------
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-app.js";
+        import { getDatabase, ref, onValue, set } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-database.js";
+
+        // ------- Your Firebase Config -------
+        const firebaseConfig = {
+            apiKey: "AIzaSyDGJ0gv1pzg-9AdHdWC47tNR-n8ZfmCZxo",
+            authDomain: "master--slave.firebaseapp.com",
+            databaseURL: "https://master--slave-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "master--slave",
+            storageBucket: "master--slave.appspot.com",
+            messagingSenderId: "643881978170",
+            appId: "1:643881978170:web:9386afbaacb95dade0e803",
+            measurementId: "G-9R6R7Z4PDX"
+        };
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        // Firebase Paths
+        const sensorRef = ref(db, "Sensors/Node1");
+        const thresholdRef = ref(db, "Threshold");
+
+        // ------- Live Data Listener -------
+        onValue(sensorRef, (snapshot) => {
+            const data = snapshot.val();
+            if (data) {
+                document.getElementById("temp").innerText = data.temperature;
+                document.getElementById("hum").innerText = data.humidity;
+                document.getElementById("soil").innerText = data.soil;
+                document.getElementById("time").innerText = data.time;
+            }
+        });
+
+        // ------- Load Thresholds on Page Open -------
+        onValue(thresholdRef, (snapshot) => {
+            const t = snapshot.val();
+            if (t) {
+                document.getElementById("tempLimit").value = t.temp_limit;
+                document.getElementById("humLimit").value = t.humidity_limit;
+                document.getElementById("soilLimit").value = t.soil_limit;
+            }
+        });
+
+        // ------- Update Thresholds -------
+        function updateThreshold() {
+            set(thresholdRef, {
+                temp_limit: parseFloat(document.getElementById("tempLimit").value),
+                humidity_limit: parseFloat(document.getElementById("humLimit").value),
+                soil_limit: parseInt(document.getElementById("soilLimit").value)
+            });
+
+            alert("Thresholds Saved ✔ (ESP32 will update automatically)");
+        }
+
+        window.updateThreshold = updateThreshold;
+    </script>
+</body>
+
+</html>
